@@ -4,6 +4,7 @@ import {
   destinationCta,
   type DestinationType,
 } from "@/lib/destinations";
+import { ScanTracker } from "@/components/scan-tracker";
 
 // La landing se renderiza por petición (sin caché): de aquí cuelga el tracking.
 export const dynamic = "force-dynamic";
@@ -18,10 +19,13 @@ function UnavailableScreen({ text }: { text: string }) {
 
 export default async function DeviceLandingPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ deviceId: string }>;
+  searchParams: Promise<{ src?: string }>;
 }) {
   const { deviceId } = await params;
+  const { src } = await searchParams;
 
   const device = await prisma.device.findUnique({
     where: { id: deviceId },
@@ -40,6 +44,7 @@ export default async function DeviceLandingPage({
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-gray-50 px-6 py-10">
+      <ScanTracker deviceId={device.id} src={src ?? null} />
       <div className="w-full max-w-sm rounded-3xl border border-gray-200 bg-white p-8 text-center shadow-sm">
         {b.logoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
