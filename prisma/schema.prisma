@@ -1,0 +1,150 @@
+// Prisma schema — SaaS de stands NFC/QR para reseñas de Google.
+// 6 tablas exactas (ver CLAUDE.md). Auth.js usa estrategia JWT + Credentials,
+// por eso NO se incluyen tablas Account/Session del adapter.
+// Docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// --- Enums ---------------------------------------------------------------
+
+enum Role {
+  ADMIN
+  CLIENT
+}
+
+enum DestinationType {
+  GOOGLE
+  TRIPADVISOR
+  INSTAGRAM
+  OTHER
+}
+
+enum ScanSource {
+  NFC
+  QR
+  UNKNOWN
+}
+
+// --- Tablas --------------------------------------------------------------
+
+/// Catálogo de planes. Solo dato (decisión 6): sin lógica de cobro.
+model Plan {
+  id         String     @id @default(cuid())
+  name       String     @unique
+  price      Decimal    @default(0) @db.Decimal(10, 2)
+  maxDevices Int? // null = sin límite
+  businesses Business[]
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+
+  @@map("plans")
+}
+
+/// Negocio cliente. Destino genérico (decisión 7): no hardcodea Google.
+model Business {
+  id              String          @id @default(cuid())
+  name            String
+  destinationType DestinationType @default(GOOGLE)
+  destinationUrl  String? // se pega manual o se auto-genera (Places)
+  googlePlaceId   String? // solo modo asistido (opcional)
+  logoUrl         String?
+  brandColor      String? // hex, p.ej. "#1a73e8"
+  message         String? // mensaje de la landing
+  active          Boolean         @default(true)
+
+  planId String
+  plan   Plan   @relation(fields: [planId], references: [id])
+
+  users             User[]
+  devices           Device[]
+  scanEvents        ScanEvent[]
+  reviewClickEvents ReviewClickEvent[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([planId])
+  @@map("businesses")
+}
+
+/// Usuarios: admin general y clientes (ligados a un negocio).
+model User {
+  id           String  @id @default(cuid())
+  email        String  @unique
+  name         String?
+  passwordHash String
+  role         Role    @default(CLIENT)
+
+  businessId String?
+  business   Business? @relation(fields: [businessId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([businessId])
+  @@map("users")
+}
+
+/// Dispositivo NFC/QR asignado a un negocio. Su id es el {deviceId} de /d/{deviceId}.
+model Device {
+  id     String  @id @default(cuid())
+  label  String?
+  active Boolean @default(true)
+
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  scanEvents        ScanEvent[]
+  reviewClickEvents ReviewClickEvent[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([businessId])
+  @@map("devices")
+}
+
+/// Escaneos ya filtrados (bots) y deduplicados (decisiones 3 y 4).
+model ScanEvent {
+  id        String     @id @default(cuid())
+  src       ScanSource @default(UNKNOWN)
+  uaSummary String? // user-agent resumido
+  ipHash    String // SHA-256 + salt; nunca IP cruda
+  createdAt DateTime   @default(now())
+
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  deviceId String
+  device   Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, createdAt])
+  @@index([deviceId, ipHash, createdAt]) // dedup por (deviceId + ipHash) en ventana
+  @@map("scan_events")
+}
+
+/// Clics hacia el destino configurado del negocio.
+model ReviewClickEvent {
+  id        String     @id @default(cuid())
+  src       ScanSource @default(UNKNOWN)
+  uaSummary String?
+  ipHash    String
+  createdAt DateTime   @default(now())
+
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  deviceId String
+  device   Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, createdAt])
+  @@index([deviceId, createdAt])
+  @@map("review_click_events")
+}
