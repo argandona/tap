@@ -71,8 +71,9 @@ export default async function DeviceLandingPage({
         <div className="mt-8">
           {hasDestination ? (
             <a
-              href={b.destinationUrl!}
-              target="_blank"
+              href={`/api/track/click?d=${encodeURIComponent(device.id)}${
+                src ? `&src=${encodeURIComponent(src)}` : ""
+              }`}
               rel="noopener noreferrer"
               className="block w-full rounded-xl px-5 py-3 text-base font-semibold text-white transition hover:opacity-90"
               style={{ backgroundColor: accent }}
