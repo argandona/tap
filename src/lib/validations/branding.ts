@@ -1,24 +1,25 @@
 import { z } from "zod";
 
+const emptyToUndef = (v: unknown) =>
+  typeof v === "string" && v.trim() === "" ? undefined : v;
+
 export const brandingSchema = z.object({
-  logoUrl: z
-    .string()
-    .trim()
-    .url("URL inválida (https://…)")
-    .optional()
-    .or(z.literal("").transform(() => undefined)),
-  brandColor: z
-    .string()
-    .trim()
-    .regex(/^#([0-9a-fA-F]{6})$/, "Color hex inválido (#rrggbb)")
-    .optional()
-    .or(z.literal("").transform(() => undefined)),
-  message: z
-    .string()
-    .trim()
-    .max(280)
-    .optional()
-    .or(z.literal("").transform(() => undefined)),
+  logoUrl: z.preprocess(
+    emptyToUndef,
+    z.string().trim().url("URL inválida (https://…)").optional(),
+  ),
+  brandColor: z.preprocess(
+    emptyToUndef,
+    z
+      .string()
+      .trim()
+      .regex(/^#([0-9a-fA-F]{6})$/, "Color hex inválido (#rrggbb)")
+      .optional(),
+  ),
+  message: z.preprocess(
+    emptyToUndef,
+    z.string().trim().max(280).optional(),
+  ),
 });
 
 export type BrandingInput = z.infer<typeof brandingSchema>;

@@ -1,12 +1,10 @@
 import { z } from "zod";
 
+const emptyToUndef = (v: unknown) =>
+  typeof v === "string" && v.trim() === "" ? undefined : v;
+
 export const deviceSchema = z.object({
-  label: z
-    .string()
-    .trim()
-    .max(120)
-    .optional()
-    .or(z.literal("").transform(() => undefined)),
+  label: z.preprocess(emptyToUndef, z.string().trim().max(120).optional()),
   businessId: z.string().min(1, "Selecciona un negocio"),
   active: z.coerce.boolean().optional().default(true),
 });

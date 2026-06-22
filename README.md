@@ -91,6 +91,8 @@ La fuente de verdad del producto es [`CLAUDE.md`](./CLAUDE.md).
 | `npm run dev` | Servidor de desarrollo |
 | `npm run build` / `npm start` | Build de producción / arranque |
 | `npm run lint` | ESLint |
+| `npm test` | Tests unitarios (Vitest) |
+| `npm run test:watch` | Tests en modo watch |
 | `npm run db:migrate` | `prisma migrate dev` (Postgres real) |
 | `npm run db:seed` | Sembrar plan Free + admin |
 | `npm run db:studio` | Prisma Studio |

@@ -1,20 +1,27 @@
 import { z } from "zod";
 import { DESTINATION_TYPES } from "@/lib/destinations";
 
-const optionalUrl = z
-  .string()
-  .trim()
-  .url("Debe ser una URL válida (https://…)")
-  .optional()
-  .or(z.literal("").transform(() => undefined));
+// Normaliza "" (o solo espacios) a undefined ANTES de validar, para que los
+// campos opcionales vacíos terminen como null en la base (no como "").
+const emptyToUndef = (v: unknown) =>
+  typeof v === "string" && v.trim() === "" ? undefined : v;
+
+const optionalUrl = z.preprocess(
+  emptyToUndef,
+  z.string().trim().url("Debe ser una URL válida (https://…)").optional(),
+);
 
 const optionalText = (max: number) =>
+  z.preprocess(emptyToUndef, z.string().trim().max(max).optional());
+
+const optionalHex = z.preprocess(
+  emptyToUndef,
   z
     .string()
     .trim()
-    .max(max)
-    .optional()
-    .or(z.literal("").transform(() => undefined));
+    .regex(/^#([0-9a-fA-F]{6})$/, "Color hex inválido (#rrggbb)")
+    .optional(),
+);
 
 export const businessSchema = z.object({
   name: z.string().trim().min(2, "Nombre demasiado corto").max(120),
@@ -23,12 +30,7 @@ export const businessSchema = z.object({
   destinationUrl: optionalUrl,
   googlePlaceId: optionalText(255),
   logoUrl: optionalUrl,
-  brandColor: z
-    .string()
-    .trim()
-    .regex(/^#([0-9a-fA-F]{6})$/, "Color hex inválido (#rrggbb)")
-    .optional()
-    .or(z.literal("").transform(() => undefined)),
+  brandColor: optionalHex,
   message: optionalText(280),
   active: z.coerce.boolean().optional().default(true),
 });
