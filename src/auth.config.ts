@@ -39,9 +39,13 @@ export const authConfig = {
         pathname.startsWith("/api/auth");
       if (isPublic) return true;
 
-      // Solo ADMIN.
+      // Solo ADMIN. Si está logueado pero es cliente, va a su dashboard.
       if (pathname.startsWith("/admin")) {
-        return isLoggedIn && role === "ADMIN";
+        if (!isLoggedIn) return false;
+        if (role !== "ADMIN") {
+          return Response.redirect(new URL("/dashboard", request.nextUrl));
+        }
+        return true;
       }
 
       // Cualquier usuario autenticado.
